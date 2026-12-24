@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark" />
   <link rel="stylesheet" href="main.css" />
   <link rel="icon" type="image/x-icon" href="https://yap.snlx.net/favicon.svg" />
@@ -12,27 +12,27 @@
   <div>
     <input placeholder="repo" type="text" size="6" class="repo">
     <input placeholder="commit">
-    <button>&gt;</button>
+    <button><img src="rocket.svg"></button>
   </div>
-  <textarea></textarea>
+  <textarea placeholder="body"></textarea>
 
   <!-- Creation & jumping -->
   <div>
-    <input placeholder="name">
-    <button>open</button>
+    <input placeholder="filename">
+    <button><img src="search.svg"></button>
   </div>
 
   <!-- Nav & repetition date -->
   <div class="days">
-    <button>prev</button>
+    <button><img src="arrow-left.svg"></button>
     <input type="date">
-    <button>next</button>
+    <button><img src="arrow-right.svg"></button>
   </div>
   <!-- Repetition control -->
   <div class="days">
-    <button>+1</button>
-    <button>+6</button>
-    <button>+30</button>
+    <button><img src="sunrise.svg"></button> <!--1-->
+    <button><img src="calendar-arrow-down.svg"></button> <!--6-->
+    <button><img src="calendar-chevrons-right.svg"></button> <!--30-->
   </div>
 </body>
 </html>

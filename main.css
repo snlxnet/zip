@@ -4,6 +4,7 @@
 }
 
 html, body {
+  font-size: 16px;
   margin: 0;
   background: #121212;
   color: #eee;
@@ -12,7 +13,7 @@ html, body {
 body {
   padding: 1em;
   display: grid;
-  height: 100svh;
+  height: 100dvh;
   grid-template-rows: auto 1fr auto auto auto;
   gap: 0.4em;
   max-width: 80ch;
@@ -23,18 +24,27 @@ button, input, textarea {
   font-family: monospace;
   font-size: inherit;
   background: #2e2d39;
-  border: 0.1em solid #000000;
+  border: 2px solid #000000;
   padding: 1em;
   border-radius: 0.6em;
+  outline: none;
+}
+
+textarea:focus, input:focus, button:active {
+  border-color: #a8a5ff;
 }
 
 div, textarea {
   width: 100%;
   display: flex;
   gap: 0.4em;
-  outline-color: #a8a5ff;
 }
 
 input:not(.repo), .days button {
   width: 100%;
+}
+
+img {
+  width: 1.2em;
+  filter: invert(0.8);
 }

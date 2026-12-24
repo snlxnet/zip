@@ -1,0 +1,40 @@
+* {
+  box-sizing: border-box;
+  resize: none;
+}
+
+html, body {
+  margin: 0;
+  background: #121212;
+  color: #eee;
+}
+
+body {
+  padding: 1em;
+  display: grid;
+  height: 100svh;
+  grid-template-rows: auto 1fr auto auto auto;
+  gap: 0.4em;
+  max-width: 80ch;
+  margin: auto;
+}
+
+button, input, textarea {
+  font-family: monospace;
+  font-size: inherit;
+  background: #2e2d39;
+  border: 0.1em solid #000000;
+  padding: 1em;
+  border-radius: 0.6em;
+}
+
+div, textarea {
+  width: 100%;
+  display: flex;
+  gap: 0.4em;
+  outline-color: #a8a5ff;
+}
+
+input:not(.repo), .days button {
+  width: 100%;
+}

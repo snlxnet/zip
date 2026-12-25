@@ -127,7 +127,6 @@
       const name = $("filename").value
       const body = $("body").value
 
-      last = "not it."
       if (body.startsWith(last)) {
         _("POST", name, build(body.slice(last.length)))
       } else {
@@ -173,9 +172,8 @@
       return lines.slice(0, -1).join("\n")
     }
 
-    function build() {
+    function build(body) {
       const name = $("filename").value
-      const body = $("body").value
 
       const opening = name.endsWith(".typ") ? "////" : "<!--"
       const closing = name.endsWith(".typ") ? "////" : " -->"

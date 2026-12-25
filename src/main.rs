@@ -153,17 +153,25 @@ fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
         }
         (Method::Post, path) => {
             let path = Path::new(&vault).join(&path[1..]);
-            let mut buf = Vec::new();
-            let _ = req.as_reader().read_to_end(&mut buf);
+            let mut added = String::new();
+            let _ = req.as_reader().read_to_string(&mut added);
             if fs::exists(&path).is_ok_and(|v| !v) {
                 let _ = File::create_new(&path);
             }
-            let mut file = OpenOptions::new()
-                .write(true)
-                .append(true)
-                .open(path)
-                .unwrap();
-            let _ = file.write_all(&buf);
+
+            let mut lines: Vec<_> = fs::read_to_string(&path)
+                .unwrap_or_default()
+                .lines()
+                .map(|l| l.to_string())
+                .collect();
+            let len = lines.len();
+            match lines.get_mut(len - 2) {
+                Some(line) => line.push_str(&added),
+                None => (),
+            }
+            lines.pop();
+
+            let _ = fs::write(&path, lines.join("\n"));
             Response::from_string("OK")
         }
         _ => Response::from_string("Unsupported operation").with_status_code(400),

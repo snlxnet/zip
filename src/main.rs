@@ -5,6 +5,7 @@ use std::{
     io::{Cursor, Read, Write},
     os::unix::fs::FileExt,
     path::Path,
+    process::Command,
     thread,
 };
 use tiny_http::{Header, Method, Request, Response};
@@ -73,18 +74,51 @@ fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
     let method = req.method();
     let url = req.url();
     let (path, params) = match url.split_once("?") {
-        Some((path, params)) => (path, params.split("&")),
-        None => (url, "".split("")),
+        Some((path, params)) => (path, params),
+        None => (url, ""),
     };
-    params
-        .filter(|par| !par.is_empty())
-        .for_each(|par| println!("> {par}"));
 
     match (method, path) {
         (Method::Get, "/") => {
             let mut res = Response::from_string(include_str!("index.html"));
             res.add_header(Header::from_bytes("Content-Type", "text/html").unwrap());
             res
+        }
+        (Method::Post, "/git") => {
+            let Some((repo, file)) = params.split_once("=") else {
+                return Response::from_string("ERR").with_status_code(400);
+            };
+            let repo = repo.to_string();
+            let file = file.to_string();
+
+            let mut message = String::new();
+            let _ = req.as_reader().read_to_string(&mut message);
+
+            let out = Command::new("git")
+                .current_dir(repos.join(&repo))
+                .arg("add")
+                .arg(&file)
+                .output();
+            println!(
+                "~/repos/{} git add {}\nExited with code {}",
+                &repo,
+                &file,
+                out.unwrap().status
+            );
+            let out = Command::new("git")
+                .current_dir(repos.join(&repo))
+                .arg("commit")
+                .arg("-m")
+                .arg(&message)
+                .output();
+            println!(
+                "~/repos/{} git commit -m '{}'\nExited with code {}",
+                &repo,
+                &message,
+                out.unwrap().status
+            );
+
+            Response::from_string("GIT OK")
         }
         (Method::Get, path) => {
             let path = Path::new(&vault).join(&path[1..]);

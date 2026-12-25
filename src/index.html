@@ -157,7 +157,7 @@
         .replaceAll(" .", ".")
         .trim()
         .replaceAll(" ", "-")
-      console.log({repo, message, file})
+      _("POST", `/git?${repo}=${file}`, message)
     }
   </script>
 </body>

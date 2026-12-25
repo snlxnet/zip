@@ -44,9 +44,8 @@ fn main() {
 
         loop {
             let req = server.recv().unwrap();
-            let mut res = respond(&req);
-            res.add_header(Header::from_bytes("Cache-Control", "no-cache").unwrap());
-
+            let res =
+                respond(&req).with_header(Header::from_bytes("Cache-Control", "no-cache").unwrap());
             let _ = req.respond(res);
         }
     });

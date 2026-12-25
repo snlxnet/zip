@@ -1,4 +1,5 @@
 use ldtray::{Event, Icon, Tray, TrayConfig};
+use std::thread;
 
 // Temporary, taken from the examples
 fn icon() -> Icon {
@@ -10,12 +11,11 @@ fn icon() -> Icon {
     Icon::from_rgba(side, side, rgba).expect("valid icon")
 }
 
-fn main() {
+fn try_tray() -> Result<(), ()> {
     let tray = match Tray::new(TrayConfig::new(icon()).tooltip("zabeleži i ponovi")) {
         Ok(tray) => tray,
-        Err(err) => {
-            println!("No tray!");
-            return;
+        Err(_) => {
+            return Err(());
         }
     };
 
@@ -25,9 +25,34 @@ fn main() {
             println!("Open");
         }
         Event::RightClick => {
-            handle.quit();
+            handle.quit().unwrap();
         }
         _ => (),
     })
-    .unwrap();
+    .map_err(|_| ())
+}
+
+fn main() {
+    let server = thread::spawn(|| {
+        let server = tiny_http::Server::http("0.0.0.0:4444").unwrap();
+
+        loop {
+            let req = match server.recv() {
+                Ok(req) => {
+                    dbg!(req);
+                }
+                Err(e) => {
+                    dbg!(e);
+                }
+            };
+        }
+    });
+
+    match try_tray() {
+        Ok(()) => (),
+        Err(()) => {
+            println!("No system tray, running in foreground");
+            server.join().unwrap();
+        }
+    };
 }

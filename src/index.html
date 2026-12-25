@@ -107,14 +107,33 @@
   </div>
 
   <script>
-    const $ = (id) => document.getElementById(id)
+    $ = (id) => document.getElementById(id)
+    _ = (method, url, body) => fetch(url, { method, body })
+
+    let timeout = 0
+    let last = ""
+    $("body").oninput = async () => {
+      clearTimeout(timeout)
+      await new Promise(done => timeout = setTimeout(done, 2000))
+
+      const name = $("filename").value
+      const body = $("body").value
+
+      if (body.startsWith(last)) {
+        _("POST", name, body.slice(last.length))
+      } else {
+        _("PUT", name, body)
+      }
+
+      last = body
+    }
 
     $("fileopen").onsubmit = async (e) => {
       e.preventDefault()
       const name = $("filename").value
       const file = await fetch(name)
       const body = await file.text()
-      $("body").value = body
+      $("body").value = last = body
     }
   </script>
 </body>

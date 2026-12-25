@@ -23,7 +23,7 @@ fn try_tray() -> Result<(), ()> {
     let handle = tray.handle();
     tray.run(move |event| match event {
         Event::LeftClick => {
-            println!("Open");
+            let _ = webbrowser::open("http://localhost:4444");
         }
         Event::RightClick => {
             handle.quit().unwrap();

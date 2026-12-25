@@ -86,46 +86,14 @@ fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
             res
         }
         (Method::Get, "/next") => {
-            let notes: Vec<_> = fs::read_dir(&vault)
-                .unwrap()
-                .flatten()
-                .map(|entry| entry.path())
-                .filter(|path| !path.is_dir())
-                .map(|path| (path.clone(), fs::read_to_string(path).unwrap_or_default()))
-                .collect();
+            let notes = sorted_note_names(&vault);
 
-            let mut notes: Vec<_> = notes
-                .iter()
-                .map(|(path, note)| (path, note.lines().last().unwrap_or_default()))
-                .filter(|(_, meta)| &meta[5..8] == "zip")
-                .map(|(path, meta)| {
-                    dbg!(&path, &meta);
-                    let date = &meta[9..19];
-                    format!(
-                        "{}-{}",
-                        date,
-                        path.file_name()
-                            .unwrap_or(OsStr::new(""))
-                            .to_str()
-                            .unwrap_or_default()
-                            .to_string()
-                    )
-                })
-                .collect();
-
-            notes.sort();
-
-            let current = match notes
-                .iter()
-                .enumerate()
-                .find(|(_, name)| name.ends_with(params))
-            {
+            let current = match notes.iter().enumerate().find(|(_, name)| *name == params) {
                 Some((idx, _)) => idx as i64,
                 None => -1,
             };
-            let default = "0000-00-00-done!".to_string();
+            let default = "done!".to_string();
             let note = notes.get((current + 1) as usize).unwrap_or(&default);
-            let note = &note[11..];
             let body = fs::read_to_string(vault.join(&note)).unwrap_or_default();
             Response::from_string(format!("{note}\n{body}"))
         }
@@ -235,4 +203,35 @@ fn get_content_type(path: &Path) -> &'static str {
         "html" => "text/html",
         _ => "text/plain; charset=utf8",
     }
+}
+
+fn sorted_note_names(vault: &Path) -> Vec<String> {
+    let notes: Vec<_> = fs::read_dir(vault)
+        .unwrap()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| !path.is_dir())
+        .map(|path| (path.clone(), fs::read_to_string(path).unwrap_or_default()))
+        .collect();
+
+    let mut notes: Vec<_> = notes
+        .iter()
+        .map(|(path, note)| (path, note.lines().last().unwrap_or_default()))
+        .filter(|(_, meta)| &meta[5..8] == "zip")
+        .map(|(path, meta)| {
+            let date = &meta[9..19];
+            format!(
+                "{}-{}",
+                date,
+                path.file_name()
+                    .unwrap_or(OsStr::new(""))
+                    .to_str()
+                    .unwrap_or_default()
+                    .to_string()
+            )
+        })
+        .collect();
+
+    notes.sort();
+    notes.iter().map(|name| name[11..].to_string()).collect()
 }

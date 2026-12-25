@@ -144,24 +144,21 @@ fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
                 .arg("add")
                 .arg(&file)
                 .output();
-            println!(
-                "~/repos/{} git add {}\ncode {}",
-                &repo,
-                &file,
-                out.unwrap().status
-            );
+            println!("{} git add code {}", &repo, out.unwrap().status);
+
             let out = Command::new("git")
                 .current_dir(repos.join(&repo))
                 .arg("commit")
                 .arg("-m")
                 .arg(&message)
                 .output();
-            println!(
-                "~/repos/{} git commit -m '{}'\ncode {}",
-                &repo,
-                &message,
-                out.unwrap().status
-            );
+            println!("{} git commit code {}", &repo, out.unwrap().status);
+
+            let out = Command::new("git")
+                .current_dir(repos.join(&repo))
+                .arg("push")
+                .output();
+            println!("{} git push code {}", &repo, out.unwrap().status);
 
             Response::from_string("GIT OK")
         }

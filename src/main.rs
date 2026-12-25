@@ -1,7 +1,8 @@
 use ldtray::{Event, Icon, Tray, TrayConfig};
 use std::{
-    fs::{self, File},
-    io::{Cursor, Read},
+    fs::{self, File, OpenOptions},
+    io::{Cursor, Read, Write},
+    os::unix::fs::FileExt,
     path::Path,
     thread,
 };
@@ -92,11 +93,26 @@ fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
                 Err(e) => Response::from_string(e.to_string()).with_status_code(404),
             }
         }
-        (Method::Post, path) => {
+        (Method::Put, path) => {
             let path = Path::new(&vault).join(&path[1..]);
             let mut buf = Vec::new();
             let _ = req.as_reader().read_to_end(&mut buf);
             fs::write(path, buf).unwrap();
+            Response::from_string("OK")
+        }
+        (Method::Post, path) => {
+            let path = Path::new(&vault).join(&path[1..]);
+            let mut buf = Vec::new();
+            let _ = req.as_reader().read_to_end(&mut buf);
+            if fs::exists(&path).is_ok_and(|v| !v) {
+                let _ = File::create_new(&path);
+            }
+            let mut file = OpenOptions::new()
+                .write(true)
+                .append(true)
+                .open(path)
+                .unwrap();
+            let _ = file.write_all(&buf);
             Response::from_string("OK")
         }
         _ => Response::from_string("Unsupported operation").with_status_code(400),

@@ -1,6 +1,6 @@
 use ldtray::{Event, Icon, Tray, TrayConfig};
 use std::{
-    fs::File,
+    fs::{self, File},
     io::{Cursor, Read},
     path::Path,
     thread,
@@ -43,9 +43,9 @@ fn main() {
         let server = tiny_http::Server::http("0.0.0.0:4444").unwrap();
 
         loop {
-            let req = server.recv().unwrap();
-            let res =
-                respond(&req).with_header(Header::from_bytes("Cache-Control", "no-cache").unwrap());
+            let mut req = server.recv().unwrap();
+            let res = respond(&mut req)
+                .with_header(Header::from_bytes("Cache-Control", "no-cache").unwrap());
             let _ = req.respond(res);
         }
     });
@@ -59,8 +59,8 @@ fn main() {
     };
 }
 
-fn respond(req: &Request) -> Response<Cursor<Vec<u8>>> {
-    let vault = "/Users/alex/garden";
+fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
+    let vault = ".";
 
     let method = req.method();
     let url = req.url();
@@ -92,7 +92,14 @@ fn respond(req: &Request) -> Response<Cursor<Vec<u8>>> {
                 Err(e) => Response::from_string(e.to_string()).with_status_code(404),
             }
         }
-        _ => todo!("Direct file serving"),
+        (Method::Post, path) => {
+            let path = Path::new(&vault).join(&path[1..]);
+            let mut buf = Vec::new();
+            let _ = req.as_reader().read_to_end(&mut buf);
+            fs::write(path, buf).unwrap();
+            Response::from_string("OK")
+        }
+        _ => Response::from_string("Unsupported operation").with_status_code(400),
     }
 }
 

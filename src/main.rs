@@ -97,6 +97,27 @@ fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
             let body = fs::read_to_string(vault.join(&note)).unwrap_or_default();
             Response::from_string(format!("{note}\n{body}"))
         }
+        (Method::Get, "/prev") => {
+            let notes = sorted_note_names(&vault);
+
+            let current = match notes
+                .iter()
+                .enumerate()
+                .rev()
+                .find(|(_, name)| *name == params)
+            {
+                Some((idx, _)) => idx,
+                None => notes.len(),
+            };
+            let default = "done!".to_string();
+            let note = if current > 0 {
+                notes.get(current - 1).unwrap_or(&default)
+            } else {
+                &default
+            };
+            let body = fs::read_to_string(vault.join(&note)).unwrap_or_default();
+            Response::from_string(format!("{note}\n{body}"))
+        }
         (Method::Post, "/git") => {
             let Some((repo, file)) = params.split_once("=") else {
                 return Response::from_string("ERR").with_status_code(400);

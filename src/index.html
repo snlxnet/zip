@@ -151,12 +151,6 @@
       const repo = $("repo").value
       const message = $("message").value
       const file = $("filename").value
-        .replace(repo, "")
-        .replaceAll("-", " ")
-        .replaceAll("  ", "")
-        .replaceAll(" .", ".")
-        .trim()
-        .replaceAll(" ", "-")
       _("POST", `/git?${repo}=${file}`, message)
     }
   </script>

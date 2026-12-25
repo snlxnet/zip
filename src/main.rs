@@ -89,10 +89,21 @@ fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
                 return Response::from_string("ERR").with_status_code(400);
             };
             let repo = repo.to_string();
-            let file = file.to_string();
+            let file_src = file.to_string();
+            let file = file
+                .to_string()
+                .replace(&repo, "")
+                .replace("-", " ")
+                .replace("  ", "")
+                .replace(" .", ".")
+                .trim()
+                .replace(" ", "-");
 
             let mut message = String::new();
             let _ = req.as_reader().read_to_string(&mut message);
+
+            let contents = fs::read_to_string(vault.join(&file_src)).unwrap_or_default();
+            let _ = fs::write(repos.join(&repo).join(&file), contents);
 
             let out = Command::new("git")
                 .current_dir(repos.join(&repo))
@@ -100,7 +111,7 @@ fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
                 .arg(&file)
                 .output();
             println!(
-                "~/repos/{} git add {}\nExited with code {}",
+                "~/repos/{} git add {}\ncode {}",
                 &repo,
                 &file,
                 out.unwrap().status
@@ -112,7 +123,7 @@ fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
                 .arg(&message)
                 .output();
             println!(
-                "~/repos/{} git commit -m '{}'\nExited with code {}",
+                "~/repos/{} git commit -m '{}'\ncode {}",
                 &repo,
                 &message,
                 out.unwrap().status

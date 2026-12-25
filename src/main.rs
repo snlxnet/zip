@@ -61,7 +61,7 @@ fn main() {
 }
 
 fn respond(req: &Request) -> Response<Cursor<Vec<u8>>> {
-    let vault = "./src";
+    let vault = "/Users/alex/garden";
 
     let method = req.method();
     let url = req.url();
@@ -82,16 +82,31 @@ fn respond(req: &Request) -> Response<Cursor<Vec<u8>>> {
         }
         (Method::Get, path) => {
             let path = Path::new(&vault).join(&path[1..]);
-            println!("{:#?}", &path);
-            match File::open(path) {
+            match File::open(&path) {
                 Ok(mut file) => {
-                    let mut buf = String::new();
-                    let _ = file.read_to_string(&mut buf);
-                    Response::from_string(buf)
+                    let mut buf = Vec::new();
+                    file.read_to_end(&mut buf).unwrap();
+                    Response::from_data(buf).with_header(
+                        Header::from_bytes("Content-Type", get_content_type(&path)).unwrap(),
+                    )
                 }
                 Err(e) => Response::from_string(e.to_string()).with_status_code(404),
             }
         }
         _ => todo!("Direct file serving"),
+    }
+}
+
+fn get_content_type(path: &Path) -> &'static str {
+    let extension = match path.extension() {
+        None => return "text/plain",
+        Some(e) => e,
+    };
+
+    match extension.to_str().unwrap() {
+        "svg" => "image/svg+xml",
+        "pdf" => "application/pdf",
+        "html" => "text/html",
+        _ => "text/plain; charset=utf8",
     }
 }

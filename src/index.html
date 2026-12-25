@@ -87,11 +87,11 @@
 
   <!-- Nav & repetition date -->
   <div class="days">
-    <button>
+    <button id="prev">
       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left preview-icon"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
     </button>
     <input type="date" id="date">
-    <button>
+    <button id="next">
       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right preview-icon"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
     </button>
   </div>
@@ -113,16 +113,19 @@
 
   <script>
     $ = (id) => document.getElementById(id)
-    _ = (method, url, body) => fetch(url, { method, body })
+    _ = (method, url, body) => fetch(url, { method, body }).then(res => res.text())
 
     $("filename").value = "index.md"
     $("filename").setSelectionRange(0, -1)
 
+    const DISABLE_TIMEOUT = false
     let timeout = 0
     let last = ""
-    $("body").oninput = async () => {
+    $("body").oninput = async (arg) => {
       clearTimeout(timeout)
-      await new Promise(done => timeout = setTimeout(done, 2000))
+      if (arg !== DISABLE_TIMEOUT) {
+        await new Promise(done => timeout = setTimeout(done, 2000))
+      }
 
       const name = $("filename").value
       const body = $("body").value
@@ -139,8 +142,7 @@
     $("fileopen").onsubmit = async (e) => {
       e.preventDefault()
       const name = $("filename").value
-      const file = await fetch(name)
-      const body = await file.text()
+      const body = await _("GET", name)
       $("body").value = last = parse(body)
       $("body").setSelectionRange(-1, -1)
       $("body").focus()
@@ -154,8 +156,15 @@
       _("POST", `/git?${repo}=${file}`, message)
     }
 
-    $("date").oninput = () => $("body").oninput()
-    $("repo").oninput = () => $("body").oninput()
+    $("date").oninput = () => $("body").oninput(DISABLE_TIMEOUT)
+    $("repo").oninput = () => $("body").oninput(DISABLE_TIMEOUT)
+
+    $("next").onclick = async () => {
+      const res = await _("GET", "next?" + $("filename").value)
+      const linebreak = res.indexOf("\n")
+      $("filename").value = res.slice(0, linebreak)
+      $("body").value = parse(res.slice(linebreak + 1))
+    }
 
     function parse(body) {
       const lines = body.split("\n")
@@ -176,7 +185,7 @@
       const name = $("filename").value
 
       const opening = name.endsWith(".typ") ? "////" : "<!--"
-      const closing = name.endsWith(".typ") ? "////" : " -->"
+      const closing = name.endsWith(".typ") ? "////" : "!-->"
       const date = $("date").value
       const repo = $("repo").value
 

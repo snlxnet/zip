@@ -90,7 +90,7 @@
     <button>
       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left preview-icon"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
     </button>
-    <input type="date">
+    <input type="date" id="date">
     <button>
       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right preview-icon"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
     </button>
@@ -127,10 +127,11 @@
       const name = $("filename").value
       const body = $("body").value
 
+      last = "not it."
       if (body.startsWith(last)) {
-        _("POST", name, body.slice(last.length))
+        _("POST", name, build(body.slice(last.length)))
       } else {
-        _("PUT", name, body)
+        _("PUT", name, build(body))
       }
 
       last = body
@@ -141,7 +142,7 @@
       const name = $("filename").value
       const file = await fetch(name)
       const body = await file.text()
-      $("body").value = last = body
+      $("body").value = last = parse(body)
       $("body").setSelectionRange(-1, -1)
       $("body").focus()
     }
@@ -152,6 +153,37 @@
       const message = $("message").value
       const file = $("filename").value
       _("POST", `/git?${repo}=${file}`, message)
+    }
+
+    $("date").oninput = () => $("body").oninput()
+    $("repo").oninput = () => $("body").oninput()
+
+    function parse(body) {
+      const lines = body.split("\n")
+      const meta = lines.at(-1).slice(5, -5)
+
+      if (!meta.startsWith("zip")) {
+        $("date").value = new Date().toLocaleDateString('en-CA')
+        $("repo").value = ""
+        return body
+      }
+
+      $("date").value = meta.slice(4, 14)
+      $("repo").value = meta.slice(15).trim()
+      return lines.slice(0, -1).join("\n")
+    }
+
+    function build() {
+      const name = $("filename").value
+      const body = $("body").value
+
+      const opening = name.endsWith(".typ") ? "////" : "<!--"
+      const closing = name.endsWith(".typ") ? "////" : " -->"
+      const date = $("date").value
+      const repo = $("repo").value
+
+      const meta = [opening, "zip", date, repo, closing].join(" ")
+      return body + "\n" + meta
     }
   </script>
 </body>

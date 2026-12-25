@@ -159,8 +159,11 @@
     $("date").oninput = () => $("body").oninput(DISABLE_TIMEOUT)
     $("repo").oninput = () => $("body").oninput(DISABLE_TIMEOUT)
 
-    $("next").onclick = async () => {
-      const res = await _("GET", "next?" + $("filename").value)
+    $("next").onclick = () => nav("next")
+    $("prev").onclick = () => nav("prev")
+
+    async function nav(dir) {
+      const res = await _("GET", dir + "?" + $("filename").value)
       const linebreak = res.indexOf("\n")
       $("filename").value = res.slice(0, linebreak)
       $("body").value = parse(res.slice(linebreak + 1))

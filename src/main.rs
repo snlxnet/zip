@@ -1,6 +1,11 @@
 use ldtray::{Event, Icon, Tray, TrayConfig};
-use std::{io::Cursor, thread};
-use tiny_http::{Header, Request, Response};
+use std::{
+    fs::File,
+    io::{Cursor, Read},
+    path::Path,
+    thread,
+};
+use tiny_http::{Header, Method, Request, Response};
 
 // Temporary, taken from the examples
 fn icon() -> Icon {
@@ -56,6 +61,9 @@ fn main() {
 }
 
 fn respond(req: &Request) -> Response<Cursor<Vec<u8>>> {
+    let vault = "./src";
+
+    let method = req.method();
     let url = req.url();
     let (path, params) = match url.split_once("?") {
         Some((path, params)) => (path, params.split("&")),
@@ -66,11 +74,23 @@ fn respond(req: &Request) -> Response<Cursor<Vec<u8>>> {
         .filter(|par| !par.is_empty())
         .for_each(|par| println!("> {par}"));
 
-    match path {
-        "/" => {
+    match (method, path) {
+        (Method::Get, "/") => {
             let mut res = Response::from_string(include_str!("index.html"));
             res.add_header(Header::from_bytes("Content-Type", "text/html").unwrap());
             res
+        }
+        (Method::Get, path) => {
+            let path = Path::new(&vault).join(&path[1..]);
+            println!("{:#?}", &path);
+            match File::open(path) {
+                Ok(mut file) => {
+                    let mut buf = String::new();
+                    let _ = file.read_to_string(&mut buf);
+                    Response::from_string(buf)
+                }
+                Err(e) => Response::from_string(e.to_string()).with_status_code(404),
+            }
         }
         _ => todo!("Direct file serving"),
     }

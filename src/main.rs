@@ -1,6 +1,7 @@
 use ldtray::{Event, Icon, Tray, TrayConfig};
 use std::{
     env,
+    ffi::OsStr,
     fs::{self, File, OpenOptions},
     io::{Cursor, Read, Write},
     os::unix::fs::FileExt,
@@ -93,31 +94,30 @@ fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
                 .map(|path| (path.clone(), fs::read_to_string(path).unwrap_or_default()))
                 .collect();
 
-            #[derive(Debug)]
-            struct Meta {
-                path: PathBuf,
-                year: usize,
-                month: u8,
-                day: u8,
-                repo: String,
-            }
-
-            let notes: Vec<_> = notes
+            let mut notes: Vec<_> = notes
                 .iter()
                 .map(|(path, note)| (path, note.lines().last().unwrap_or_default()))
                 .filter(|(_, meta)| &meta[5..8] == "zip")
-                .map(|(path, meta)| Meta {
-                    path: PathBuf::from(path),
-                    year: meta[9..13].parse().unwrap_or_default(),
-                    month: meta[14..16].parse().unwrap_or_default(),
-                    day: meta[17..19].parse().unwrap_or_default(),
-                    repo: meta[20..(meta.len() - 5)].to_string(),
+                .map(|(path, meta)| {
+                    let date = &meta[9..19];
+                    format!(
+                        "{}-{}",
+                        date,
+                        path.file_name()
+                            .unwrap_or(OsStr::new(""))
+                            .to_str()
+                            .unwrap_or_default()
+                            .to_string()
+                    )
                 })
                 .collect();
 
-            dbg!(&notes);
-
-            todo!()
+            notes.sort();
+            let default = "0000-00-00-done!".to_string();
+            let note = notes.first().unwrap_or(&default);
+            let note = &note[11..];
+            let body = fs::read_to_string(vault.join(&note)).unwrap_or_default();
+            Response::from_string(format!("{note}\n{body}"))
         }
         (Method::Post, "/git") => {
             let Some((repo, file)) = params.split_once("=") else {

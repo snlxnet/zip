@@ -1,6 +1,6 @@
 > zip - my notes app
 
-Status: layout done, starting logic
+Status: logic working, testing and preparing to refactor
 
 Deadline: 2026-12-27
 
@@ -19,3 +19,5 @@ Why now
 - I've figured out how I use Obsidian and it hasn't changed in half a year,
   so missing the plugin system shouldn't be an issue
 
+
+<!-- zip 2026-12-25 zip !-->

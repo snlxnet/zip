@@ -4,7 +4,7 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{Cursor, Read, Write},
     os::unix::fs::FileExt,
-    path::Path,
+    path::{Path, PathBuf},
     process::Command,
     thread,
 };
@@ -83,6 +83,41 @@ fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
             let mut res = Response::from_string(include_str!("index.html"));
             res.add_header(Header::from_bytes("Content-Type", "text/html").unwrap());
             res
+        }
+        (Method::Get, "/next") => {
+            let notes: Vec<_> = fs::read_dir(&vault)
+                .unwrap()
+                .flatten()
+                .map(|entry| entry.path())
+                .filter(|path| !path.is_dir())
+                .map(|path| (path.clone(), fs::read_to_string(path).unwrap_or_default()))
+                .collect();
+
+            #[derive(Debug)]
+            struct Meta {
+                path: PathBuf,
+                year: usize,
+                month: u8,
+                day: u8,
+                repo: String,
+            }
+
+            let notes: Vec<_> = notes
+                .iter()
+                .map(|(path, note)| (path, note.lines().last().unwrap_or_default()))
+                .filter(|(_, meta)| &meta[5..8] == "zip")
+                .map(|(path, meta)| Meta {
+                    path: PathBuf::from(path),
+                    year: meta[9..13].parse().unwrap_or_default(),
+                    month: meta[14..16].parse().unwrap_or_default(),
+                    day: meta[17..19].parse().unwrap_or_default(),
+                    repo: meta[20..(meta.len() - 5)].to_string(),
+                })
+                .collect();
+
+            dbg!(&notes);
+
+            todo!()
         }
         (Method::Post, "/git") => {
             let Some((repo, file)) = params.split_once("=") else {

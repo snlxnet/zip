@@ -39,11 +39,28 @@ fn main() {
 
         loop {
             let req = server.recv().unwrap();
-            let mut response = Response::from_string(include_str!("index.html"));
-            response.add_header(Header::from_bytes("Cache-Control", "no-cache").unwrap());
-            response.add_header(Header::from_bytes("Content-Type", "text/html").unwrap());
+            let url = req.url();
+            let (path, params) = match url.split_once("?") {
+                Some((path, params)) => (path, params.split("&")),
+                None => (url, "".split("")),
+            };
+            println!("{path}");
+            params
+                .filter(|par| !par.is_empty())
+                .for_each(|par| println!("> {par}"));
 
-            let _ = req.respond(response);
+            let mut res = match path {
+                "/" => {
+                    let mut res = Response::from_string(include_str!("index.html"));
+                    res.add_header(Header::from_bytes("Content-Type", "text/html").unwrap());
+                    res
+                }
+                _ => todo!("Direct file serving"),
+            };
+
+            res.add_header(Header::from_bytes("Cache-Control", "no-cache").unwrap());
+
+            let _ = req.respond(res);
         }
     });
 

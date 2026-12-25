@@ -224,6 +224,13 @@ fn get_content_type(path: &Path) -> &'static str {
 }
 
 fn sorted_note_names(vault: &Path) -> Vec<String> {
+    let now = chrono::Local::now()
+        .checked_add_days(chrono::Days::new(1))
+        .unwrap()
+        .to_rfc3339();
+    let (now, _time) = now.split_once("T").unwrap();
+    let now = now.to_string();
+
     let notes: Vec<_> = fs::read_dir(vault)
         .unwrap()
         .flatten()
@@ -248,6 +255,7 @@ fn sorted_note_names(vault: &Path) -> Vec<String> {
                     .to_string()
             )
         })
+        .filter(|date| date < &now)
         .collect();
 
     notes.sort();

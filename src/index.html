@@ -111,6 +111,7 @@
   <script>
     $ = (id) => document.getElementById(id)
     _ = (method, url, body) => fetch(url, { method, body }).then(res => res.text())
+    hideFuture = true
 
     $("filename").value = "index.md"
     $("filename").setSelectionRange(0, -1)
@@ -165,7 +166,7 @@
     function addDays(days) {
       const original = $("date").valueAsDate
       const updated = original.setDate(original.getDate() + days)
-      $("date").value = new Date(updated).toLocaleDateString('en-CA')
+      $("date").valueAsDate = new Date(updated)
       $("date").onchange()
     }
 
@@ -174,6 +175,11 @@
       const linebreak = res.indexOf("\n")
       $("filename").value = res.slice(0, linebreak)
       $("body").value = parse(res.slice(linebreak + 1))
+
+      if (hideFuture && $("date").valueAsDate > new Date()) {
+        $("body").value = ""
+        $("filename").value = "done!"
+      }
     }
 
     function parse(body) {
@@ -181,7 +187,7 @@
       const meta = lines.at(-1).slice(5, -5)
 
       if (!meta.startsWith("zip")) {
-        $("date").value = new Date().toLocaleDateString('en-CA')
+        $("date").valueAsDate = new Date()
         $("repo").value = ""
         return body
       }

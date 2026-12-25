@@ -1,6 +1,6 @@
 use ldtray::{Event, Icon, Tray, TrayConfig};
-use std::thread;
-use tiny_http::{Header, Response};
+use std::{io::Cursor, thread};
+use tiny_http::{Header, Request, Response};
 
 // Temporary, taken from the examples
 fn icon() -> Icon {
@@ -39,25 +39,7 @@ fn main() {
 
         loop {
             let req = server.recv().unwrap();
-            let url = req.url();
-            let (path, params) = match url.split_once("?") {
-                Some((path, params)) => (path, params.split("&")),
-                None => (url, "".split("")),
-            };
-            println!("{path}");
-            params
-                .filter(|par| !par.is_empty())
-                .for_each(|par| println!("> {par}"));
-
-            let mut res = match path {
-                "/" => {
-                    let mut res = Response::from_string(include_str!("index.html"));
-                    res.add_header(Header::from_bytes("Content-Type", "text/html").unwrap());
-                    res
-                }
-                _ => todo!("Direct file serving"),
-            };
-
+            let mut res = respond(&req);
             res.add_header(Header::from_bytes("Cache-Control", "no-cache").unwrap());
 
             let _ = req.respond(res);
@@ -71,4 +53,25 @@ fn main() {
             server.join().unwrap();
         }
     };
+}
+
+fn respond(req: &Request) -> Response<Cursor<Vec<u8>>> {
+    let url = req.url();
+    let (path, params) = match url.split_once("?") {
+        Some((path, params)) => (path, params.split("&")),
+        None => (url, "".split("")),
+    };
+    println!("{path}");
+    params
+        .filter(|par| !par.is_empty())
+        .for_each(|par| println!("> {par}"));
+
+    match path {
+        "/" => {
+            let mut res = Response::from_string(include_str!("index.html"));
+            res.add_header(Header::from_bytes("Content-Type", "text/html").unwrap());
+            res
+        }
+        _ => todo!("Direct file serving"),
+    }
 }

@@ -99,6 +99,7 @@ fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
                 .map(|(path, note)| (path, note.lines().last().unwrap_or_default()))
                 .filter(|(_, meta)| &meta[5..8] == "zip")
                 .map(|(path, meta)| {
+                    dbg!(&path, &meta);
                     let date = &meta[9..19];
                     format!(
                         "{}-{}",
@@ -113,8 +114,17 @@ fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
                 .collect();
 
             notes.sort();
+
+            let current = match notes
+                .iter()
+                .enumerate()
+                .find(|(_, name)| name.ends_with(params))
+            {
+                Some((idx, _)) => idx as i64,
+                None => -1,
+            };
             let default = "0000-00-00-done!".to_string();
-            let note = notes.first().unwrap_or(&default);
+            let note = notes.get((current + 1) as usize).unwrap_or(&default);
             let note = &note[11..];
             let body = fs::read_to_string(vault.join(&note)).unwrap_or_default();
             Response::from_string(format!("{note}\n{body}"))

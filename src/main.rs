@@ -1,5 +1,6 @@
 use ldtray::{Event, Icon, Tray, TrayConfig};
 use std::{
+    env,
     fs::{self, File, OpenOptions},
     io::{Cursor, Read, Write},
     os::unix::fs::FileExt,
@@ -61,7 +62,13 @@ fn main() {
 }
 
 fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
-    let vault = ".";
+    let home = env::home_dir().unwrap();
+    let vault = home.join("zip");
+    let repos = home.join("repos");
+
+    if fs::exists(&vault).is_ok_and(|v| !v) {
+        fs::create_dir(&vault).unwrap();
+    }
 
     let method = req.method();
     let url = req.url();
@@ -69,7 +76,6 @@ fn respond(req: &mut Request) -> Response<Cursor<Vec<u8>>> {
         Some((path, params)) => (path, params.split("&")),
         None => (url, "".split("")),
     };
-    println!("{path}");
     params
         .filter(|par| !par.is_empty())
         .for_each(|par| println!("> {par}"));

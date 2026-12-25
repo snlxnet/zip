@@ -97,16 +97,13 @@
   </div>
   <!-- Repetition control -->
   <div class="days">
-    <button>
-      <!-- 1 -->
+    <button id="+1">
       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sunrise preview-icon"><path d="M12 3v6"/><path d="M16 17a4 4 0 0 0-8 0"/><path d="m19.07 9.93-1.41 1.41"/><path d="M2 17h2"/><path d="M20 17h2"/><path d="M22 21H2"/><path d="m4.93 9.93 1.41 1.41"/><path d="m9 6 3-3 3 3"/></svg>
     </button>
-    <button>
-      <!-- 6 -->
+    <button id="+6">
       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-arrow-down preview-icon"><path d="m15 18 3 3v-6"/><path d="M16 2v3"/><path d="m18 21 3-3"/><path d="M21 12.343V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7.37"/><path d="M3 9h18"/><path d="M8 2v3"/></svg>
     </button>
-    <button>
-      <!-- 30 -->
+    <button id="+30">
       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-chevrons-right preview-icon"><path d="m13 21 3-3-3-3"/><path d="M16 2v3"/><path d="m19 21 3-3-3-3"/><path d="M21 11.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M3 9h18"/><path d="M8 2v3"/></svg>
     </button>
   </div>
@@ -156,11 +153,21 @@
       _("POST", `/git?${repo}=${file}`, message)
     }
 
-    $("date").oninput = () => $("body").oninput(DISABLE_TIMEOUT)
-    $("repo").oninput = () => $("body").oninput(DISABLE_TIMEOUT)
+    $("date").onchange = () => $("body").oninput(DISABLE_TIMEOUT)
+    $("repo").onchange = () => $("body").oninput(DISABLE_TIMEOUT)
 
     $("next").onclick = () => nav("next")
     $("prev").onclick = () => nav("prev")
+    $("+1").onclick = () => addDays(1)
+    $("+6").onclick = () => addDays(6)
+    $("+30").onclick = () => addDays(30)
+
+    function addDays(days) {
+      const original = $("date").valueAsDate
+      const updated = original.setDate(original.getDate() + days)
+      $("date").value = new Date(updated).toLocaleDateString('en-CA')
+      $("date").onchange()
+    }
 
     async function nav(dir) {
       const res = await _("GET", dir + "?" + $("filename").value)

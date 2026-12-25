@@ -1,5 +1,6 @@
 use ldtray::{Event, Icon, Tray, TrayConfig};
 use std::thread;
+use tiny_http::{Header, Response};
 
 // Temporary, taken from the examples
 fn icon() -> Icon {
@@ -37,14 +38,12 @@ fn main() {
         let server = tiny_http::Server::http("0.0.0.0:4444").unwrap();
 
         loop {
-            let req = match server.recv() {
-                Ok(req) => {
-                    dbg!(req);
-                }
-                Err(e) => {
-                    dbg!(e);
-                }
-            };
+            let req = server.recv().unwrap();
+            let mut response = Response::from_string(include_str!("index.html"));
+            response.add_header(Header::from_bytes("Cache-Control", "no-cache").unwrap());
+            response.add_header(Header::from_bytes("Content-Type", "text/html").unwrap());
+
+            let _ = req.respond(response);
         }
     });
 

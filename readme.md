@@ -1,6 +1,6 @@
 > zip - my notes app
 
-Status: logic working, testing and preparing to refactor
+Status: making it uncrashable
 
 Deadline: 2026-12-27
 
